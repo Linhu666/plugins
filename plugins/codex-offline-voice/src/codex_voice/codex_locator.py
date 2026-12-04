@@ -39,14 +39,12 @@ def is_codex_process(process_name: str) -> bool:
     return PureWindowsPath(process_name).name.lower() in CODEX_PROCESS_NAMES
 
 
+def is_deepseek_harness_process(process_name: str) -> bool:
+    return PureWindowsPath(process_name).name.casefold() in DEEPSEEK_HARNESS_PROCESS_NAMES
+
+
 def is_supported_target(process_name: str, window_title: str = "") -> bool:
-    process = PureWindowsPath(process_name).name.casefold()
-    title = (window_title or "").casefold()
-    if process in CODEX_PROCESS_NAMES:
-        return True
-    if process in DEEPSEEK_HARNESS_PROCESS_NAMES:
-        return True
-    return False
+    return is_codex_process(process_name) or is_deepseek_harness_process(process_name)
 
 
 def _is_editable_layout(info: ControlInfo) -> bool:
@@ -315,7 +313,11 @@ class CodexLocator:
             return False
         x_ratio = (x - left) / width
         y_ratio = (y - top) / height
-        return 0.15 <= x_ratio <= 0.95 and y_ratio >= 0.82
+        bottom_region = 0.15 <= x_ratio <= 0.95 and y_ratio >= 0.82
+        if is_deepseek_harness_process(process_name):
+            center_composer = 0.20 <= x_ratio <= 0.85 and 0.48 <= y_ratio <= 0.76
+            return bottom_region or center_composer
+        return bottom_region
 
     def hit_test(self, x: int, y: int) -> bool:
         for attempt in range(3):
@@ -328,10 +330,21 @@ class CodexLocator:
 
     def diagnose_point(self, x: int, y: int) -> dict[str, Any]:
         info = self.inspect_point(x, y)
+        target_info = self._window_info_provider(x, y)
+        target_hit = self.win32_hit_test(x, y)
+        target_payload = None
+        if target_info is not None and len(target_info) >= 2:
+            target_payload = {
+                "process_name": target_info[0],
+                "rect": target_info[1],
+                "title": target_info[2] if len(target_info) >= 3 else "",
+            }
         if info is None:
-            return {"hit": False, "info": None}
+            return {"hit": False, "target_hit": target_hit, "target": target_payload, "info": None}
         return {
             "hit": is_voice_target_editable(info),
+            "target_hit": target_hit,
+            "target": target_payload,
             "info": {
                 "control_type": info.control_type,
                 "name": info.name,

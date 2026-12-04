@@ -11,7 +11,7 @@ class PluginManifestTests(unittest.TestCase):
     def test_manifest_identity_and_interface(self):
         data = json.loads((ROOT / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8"))
         self.assertEqual(data["name"], "codex-offline-voice")
-        self.assertEqual(data["version"], "0.1.1")
+        self.assertEqual(data["version"], "0.1.2")
         self.assertEqual(data["skills"], "./skills/")
         self.assertEqual(data["interface"]["displayName"], "Offline Voice for Codex & DeepSeek")
 

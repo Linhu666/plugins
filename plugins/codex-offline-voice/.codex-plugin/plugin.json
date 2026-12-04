@@ -1,6 +1,6 @@
 {
   "name": "codex-offline-voice",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Long-press the Codex or DeepSeek composer to dictate with a completely local speech model.",
   "author": {
     "name": "Local Codex User"

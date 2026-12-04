@@ -21,9 +21,31 @@ if (-not $appTarget.StartsWith($dataRoot + [System.IO.Path]::DirectorySeparatorC
 }
 New-Item -ItemType Directory -Force -Path $dataRoot | Out-Null
 
-Get-Process -Name 'CodexOfflineVoice' -ErrorAction SilentlyContinue | Stop-Process -Force
+$voiceProcessName = 'CodexOfflineVoice'
+$stopDeadline = (Get-Date).AddSeconds(5)
+while ((Get-Process -Name $voiceProcessName -ErrorAction SilentlyContinue)) {
+    Get-Process -Name $voiceProcessName -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    if ((Get-Date) -ge $stopDeadline) {
+        throw "Voice helper did not exit within 5 seconds"
+    }
+    Start-Sleep -Milliseconds 100
+}
+
 if (Test-Path -LiteralPath $appTarget) {
-    Remove-Item -LiteralPath $appTarget -Recurse -Force
+    $removeError = $null
+    for ($attempt = 0; $attempt -lt 20; $attempt++) {
+        try {
+            Remove-Item -LiteralPath $appTarget -Recurse -Force -ErrorAction Stop
+            $removeError = $null
+            break
+        } catch {
+            $removeError = $_
+            Start-Sleep -Milliseconds 250
+        }
+    }
+    if (Test-Path -LiteralPath $appTarget) {
+        throw "Unable to replace installed application directory: $appTarget`n$removeError"
+    }
 }
 & robocopy $SourceApp $appTarget /MIR /R:5 /W:1 /NFL /NDL /NJH /NJS /NP
 if ($LASTEXITCODE -gt 7) {

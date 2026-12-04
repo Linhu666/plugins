@@ -46,6 +46,6 @@ if (-not $SkipModel) {
     Copy-Item -Path (Join-Path $modelSource '*') -Destination $modelTarget -Recurse -Force
 }
 Copy-Item -LiteralPath (Join-Path $pluginRoot 'README.md') -Destination $appDir -Force
-$manifest = Get-Content -Raw -LiteralPath (Join-Path $pluginRoot '.codex-plugin\plugin.json') | ConvertFrom-Json
+$manifest = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $pluginRoot '.codex-plugin\plugin.json') | ConvertFrom-Json
 Set-Content -LiteralPath (Join-Path $appDir 'VERSION.txt') -Value $manifest.version -Encoding utf8
 Write-Output "Built: $(Join-Path $appDir 'CodexOfflineVoice.exe')"

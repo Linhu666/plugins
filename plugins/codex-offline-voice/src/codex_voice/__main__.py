@@ -29,7 +29,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--transcribe-file", type=Path)
     parser.add_argument("--no-tray", action="store_true")
     parser.add_argument("--watch-codex", action="store_true")
-    parser.add_argument("--version", action="version", version="0.1.1")
+    parser.add_argument("--version", action="version", version="0.1.2")
     return parser
 
 
