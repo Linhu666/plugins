@@ -44,7 +44,7 @@ class TrayApp:
         self.icon = pystray.Icon(
             "CodexOfflineVoice",
             make_icon(COLORS["ready"]),
-            "Codex 离线语音",
+            "离线语音输入",
             menu=pystray.Menu(
                 pystray.MenuItem(lambda _: f"状态：{self._status}", None, enabled=False),
                 pystray.MenuItem(
@@ -59,7 +59,7 @@ class TrayApp:
     def notify(self, status: str, message: str) -> None:
         with self._lock:
             self._status = message
-            self.icon.title = f"Codex 离线语音 · {message}"
+            self.icon.title = f"离线语音输入 · {message}"
             self.icon.icon = make_icon(COLORS.get(status, COLORS["ready"]))
         self._overlay_presenter.notify(status, message)
 

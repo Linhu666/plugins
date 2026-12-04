@@ -1,6 +1,6 @@
 # Codex Offline Voice
 
-完全离线的 Codex 语音输入助手。用户按住 Codex 输入框约 200 ms 后开始录音，松开鼠标后停止录音，本地模型完成转写并把文字粘贴到当前光标位置。
+完全离线的 Codex / DeepSeek 离线语音输入助手。用户按住 Codex 或 DeepSeek 输入框约 200 ms 后开始录音，松开鼠标后停止录音，本地模型完成转写并把文字粘贴到当前光标位置。
 
 ## 特点
 
@@ -18,13 +18,13 @@
 
 ## 技术边界
 
-Codex 插件 API 不能拦截输入框鼠标事件，因此本插件负责管理和诊断，真正的长按监听由本地 Windows 助手完成。助手使用 Win32 窗口/进程/底部输入区快速判定，并用专用 UI Automation 线程提供诊断，避免高 DPI 和鼠标钩子线程导致误判。
+Codex 与 DeepSeek Harness 都不能由本工具直接注入前端事件，因此本插件负责管理和诊断，真正的长按监听由本地 Windows 助手完成。助手使用 Win32 窗口/进程/底部输入区快速判定，并用专用 UI Automation 线程提供诊断，避免高 DPI 和鼠标钩子线程导致误判。
 
 ## 使用方法
 
 1. 安装插件并运行 `scripts/install.ps1`。
-2. 安装后由后台监护器自动等待；Codex 打开时助手才启动并驻留托盘，Codex 关闭后自动停止。
-3. 在 Codex 输入框内按住鼠标左键约 200 ms。
+2. 安装后由后台监护器自动等待；Codex 或 DeepSeek Harness 打开时助手才启动并驻留托盘，二者都关闭后自动停止。
+3. 在 Codex 或 DeepSeek 输入框内按住鼠标左键约 200 ms。
 4. 开始说话，说完后松开鼠标。
 5. 等待“正在本地转写”，文字会自动粘贴到 Codex 输入框。
 6. 助手不会按 Enter，确认后由你自行发送。
@@ -43,7 +43,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\status.ps1
 & "$env:LOCALAPPDATA\CodexOfflineVoice\App\CodexOfflineVoice.exe" --diagnose-point 120,340
 ```
 
-只有命中 `Edit` 或 `Document` 控件，且所属进程为 `ChatGPT.exe` 或 `Codex.exe` 时才会触发。
+只有命中 `Edit` 或 `Document` 控件，且所属进程为 `ChatGPT.exe`、`Codex.exe` 或 `DeepSeek Harness.exe` 时才会触发。
 
 ## 配置
 

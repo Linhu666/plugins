@@ -25,8 +25,10 @@ Get-Process -Name 'CodexOfflineVoice' -ErrorAction SilentlyContinue | Stop-Proce
 if (Test-Path -LiteralPath $appTarget) {
     Remove-Item -LiteralPath $appTarget -Recurse -Force
 }
-New-Item -ItemType Directory -Force -Path $appTarget | Out-Null
-Copy-Item -Path (Join-Path $SourceApp '*') -Destination $appTarget -Recurse -Force
+& robocopy $SourceApp $appTarget /MIR /R:5 /W:1 /NFL /NDL /NJH /NJS /NP
+if ($LASTEXITCODE -gt 7) {
+    throw "Application mirror failed with exit code $LASTEXITCODE"
+}
 
 $exeTarget = Join-Path $appTarget 'CodexOfflineVoice.exe'
 $startupDir = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Startup'

@@ -1,6 +1,6 @@
 [project]
 name = "codex-offline-voice"
-version = "0.1.0"
+version = "0.1.1"
 description = "Long-press Codex composer offline dictation"
 requires-python = ">=3.12"
 

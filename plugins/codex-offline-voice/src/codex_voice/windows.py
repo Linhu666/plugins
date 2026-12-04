@@ -6,7 +6,7 @@ from ctypes import wintypes
 from pathlib import PureWindowsPath
 from typing import Callable, Protocol
 
-from .codex_locator import _get_process_name, is_codex_process
+from .codex_locator import _get_process_name, is_codex_process, is_supported_target
 
 
 class ClipboardBackend(Protocol):
@@ -41,7 +41,7 @@ def enable_dpi_awareness() -> bool:
         return False
 
 
-def get_foreground_process_name() -> str:
+def get_foreground_window_info() -> tuple[str, str]:
     user32 = ctypes.WinDLL("user32", use_last_error=True)
     user32.GetForegroundWindow.restype = wintypes.HWND
     user32.GetWindowThreadProcessId.argtypes = [
@@ -49,16 +49,32 @@ def get_foreground_process_name() -> str:
         ctypes.POINTER(wintypes.DWORD),
     ]
     user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+    user32.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+    user32.GetWindowTextLengthW.restype = ctypes.c_int
+    user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetWindowTextW.restype = ctypes.c_int
     hwnd = user32.GetForegroundWindow()
     if not hwnd:
-        return ""
+        return "", ""
     process_id = wintypes.DWORD()
     user32.GetWindowThreadProcessId(hwnd, ctypes.byref(process_id))
-    return _get_process_name(int(process_id.value))
+    length = user32.GetWindowTextLengthW(hwnd)
+    buffer = ctypes.create_unicode_buffer(max(1, length + 1))
+    user32.GetWindowTextW(hwnd, buffer, len(buffer))
+    return _get_process_name(int(process_id.value)), buffer.value
+
+
+def get_foreground_process_name() -> str:
+    return get_foreground_window_info()[0]
+
+
+def is_foreground_voice_target() -> bool:
+    process_name, title = get_foreground_window_info()
+    return is_supported_target(process_name, title)
 
 
 def is_foreground_codex() -> bool:
-    return is_codex_process(get_foreground_process_name())
+    return is_foreground_voice_target()
 
 
 class Win32Clipboard:

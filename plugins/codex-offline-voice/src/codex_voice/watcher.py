@@ -9,16 +9,20 @@ from ctypes import wintypes
 from pathlib import Path
 from typing import Callable
 
-from .codex_locator import CODEX_PROCESS_NAMES, _get_process_name
+from .codex_locator import _get_process_name, is_supported_target
 
 
-def is_codex_window_running() -> bool:
+def is_voice_target_window_running() -> bool:
     user32 = ctypes.WinDLL("user32", use_last_error=True)
     user32.GetWindowThreadProcessId.argtypes = [
         wintypes.HWND,
         ctypes.POINTER(wintypes.DWORD),
     ]
     user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+    user32.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+    user32.GetWindowTextLengthW.restype = ctypes.c_int
+    user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetWindowTextW.restype = ctypes.c_int
     User32EnumProc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
     found = [False]
 
@@ -30,14 +34,20 @@ def is_codex_window_running() -> bool:
             return True
         process_id = wintypes.DWORD()
         user32.GetWindowThreadProcessId(hwnd, ctypes.byref(process_id))
-        process_name = _get_process_name(int(process_id.value)).casefold()
-        if process_name in CODEX_PROCESS_NAMES:
+        process_name = _get_process_name(int(process_id.value))
+        length = user32.GetWindowTextLengthW(hwnd)
+        buffer = ctypes.create_unicode_buffer(max(1, length + 1))
+        user32.GetWindowTextW(hwnd, buffer, len(buffer))
+        if is_supported_target(process_name, buffer.value):
             found[0] = True
             return False
         return True
 
     user32.EnumWindows(callback, 0)
     return found[0]
+
+
+is_codex_window_running = is_voice_target_window_running
 
 
 def start_helper_process() -> subprocess.Popen:
@@ -60,7 +70,7 @@ def start_helper_process() -> subprocess.Popen:
 class CodexWatcher:
     def __init__(
         self,
-        is_codex_running: Callable[[], bool] = is_codex_window_running,
+        is_codex_running: Callable[[], bool] = is_voice_target_window_running,
         start_helper: Callable[[], object] = start_helper_process,
         interval: float = 1.0,
         sleep: Callable[[float], None] = time.sleep,

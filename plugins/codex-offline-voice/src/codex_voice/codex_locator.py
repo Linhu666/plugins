@@ -12,6 +12,7 @@ from typing import Any
 
 
 CODEX_PROCESS_NAMES = frozenset({"chatgpt.exe", "codex.exe"})
+DEEPSEEK_HARNESS_PROCESS_NAMES = frozenset({"deepseek harness.exe", "deepseek.exe"})
 EDITABLE_TYPES = frozenset({"edit"})
 DOCUMENT_HINTS = ("message", "composer", "prompt", "输入")
 
@@ -38,9 +39,17 @@ def is_codex_process(process_name: str) -> bool:
     return PureWindowsPath(process_name).name.lower() in CODEX_PROCESS_NAMES
 
 
-def is_codex_editable(info: ControlInfo) -> bool:
-    if not is_codex_process(info.process_name):
-        return False
+def is_supported_target(process_name: str, window_title: str = "") -> bool:
+    process = PureWindowsPath(process_name).name.casefold()
+    title = (window_title or "").casefold()
+    if process in CODEX_PROCESS_NAMES:
+        return True
+    if process in DEEPSEEK_HARNESS_PROCESS_NAMES:
+        return True
+    return False
+
+
+def _is_editable_layout(info: ControlInfo) -> bool:
     control_type = normalize_control_type(info.control_type)
     if control_type in EDITABLE_TYPES:
         return True
@@ -58,8 +67,16 @@ def is_codex_editable(info: ControlInfo) -> bool:
         center_y = (control_top + control_bottom) / 2
         x_ratio = (center_x - left) / width
         y_ratio = (center_y - top) / height
-        return 0.15 <= x_ratio <= 0.95 and y_ratio >= 0.85
+        return 0.15 <= x_ratio <= 0.95 and y_ratio >= 0.82
     return False
+
+
+def is_codex_editable(info: ControlInfo) -> bool:
+    return is_codex_process(info.process_name) and _is_editable_layout(info)
+
+
+def is_voice_target_editable(info: ControlInfo) -> bool:
+    return is_supported_target(info.process_name, info.top_level_name) and _is_editable_layout(info)
 
 
 def _get_process_name(process_id: int) -> str:
@@ -103,7 +120,7 @@ def _rect_of(control: Any) -> tuple[int, int, int, int] | None:
 
 
 
-def _window_info_from_point(x: int, y: int) -> tuple[str, tuple[int, int, int, int]] | None:
+def _window_info_from_point(x: int, y: int) -> tuple[str, tuple[int, int, int, int], str] | None:
     user32 = ctypes.WinDLL("user32", use_last_error=True)
     user32.WindowFromPoint.argtypes = [wintypes.POINT]
     user32.WindowFromPoint.restype = wintypes.HWND
@@ -116,6 +133,10 @@ def _window_info_from_point(x: int, y: int) -> tuple[str, tuple[int, int, int, i
         ctypes.POINTER(wintypes.DWORD),
     ]
     user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+    user32.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+    user32.GetWindowTextLengthW.restype = ctypes.c_int
+    user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetWindowTextW.restype = ctypes.c_int
     hwnd = user32.WindowFromPoint(wintypes.POINT(x, y))
     root = user32.GetAncestor(hwnd, 2) if hwnd else None
     if not root:
@@ -126,8 +147,11 @@ def _window_info_from_point(x: int, y: int) -> tuple[str, tuple[int, int, int, i
     process_id = wintypes.DWORD()
     user32.GetWindowThreadProcessId(root, ctypes.byref(process_id))
     process_name = _get_process_name(int(process_id.value))
+    title_length = user32.GetWindowTextLengthW(root)
+    title_buffer = ctypes.create_unicode_buffer(max(1, title_length + 1))
+    user32.GetWindowTextW(root, title_buffer, len(title_buffer))
     values = (int(rect.left), int(rect.top), int(rect.right), int(rect.bottom))
-    return process_name, values
+    return process_name, values, title_buffer.value
 
 
 def _window_rect_from_point(x: int, y: int) -> tuple[int, int, int, int] | None:
@@ -279,8 +303,11 @@ class CodexLocator:
         info = self._window_info_provider(x, y)
         if info is None:
             return False
-        process_name, (left, top, right, bottom) = info
-        if not is_codex_process(process_name):
+        if len(info) >= 3:
+            process_name, (left, top, right, bottom), window_title = info[0], info[1], info[2]
+        else:
+            process_name, (left, top, right, bottom), window_title = info[0], info[1], ""
+        if not is_supported_target(process_name, window_title):
             return False
         width = right - left
         height = bottom - top
@@ -288,12 +315,12 @@ class CodexLocator:
             return False
         x_ratio = (x - left) / width
         y_ratio = (y - top) / height
-        return 0.15 <= x_ratio <= 0.95 and y_ratio >= 0.85
+        return 0.15 <= x_ratio <= 0.95 and y_ratio >= 0.82
 
     def hit_test(self, x: int, y: int) -> bool:
         for attempt in range(3):
             info = self.inspect_point(x, y)
-            if info is not None and is_codex_editable(info):
+            if info is not None and is_voice_target_editable(info):
                 return True
             if attempt < 2:
                 self._retry_sleep(0.03)
@@ -304,7 +331,7 @@ class CodexLocator:
         if info is None:
             return {"hit": False, "info": None}
         return {
-            "hit": is_codex_editable(info),
+            "hit": is_voice_target_editable(info),
             "info": {
                 "control_type": info.control_type,
                 "name": info.name,

@@ -11,7 +11,7 @@ from .codex_locator import CodexLocator
 from .config import AppConfig
 from .cues import AudioCuePlayer
 from .gestures import GestureState, LongPressGesture
-from .windows import is_foreground_codex, paste_text
+from .windows import is_foreground_voice_target, paste_text
 
 
 class VoiceService:
@@ -49,7 +49,7 @@ class VoiceService:
                 min_voice_rms_dbfs=config.min_voice_rms_dbfs,
             )
         )
-        self._target_active = target_active or is_foreground_codex
+        self._target_active = target_active or is_foreground_voice_target
         self._paste = paste or self._default_paste
         self._notify = notify or (lambda status, message: None)
         cues = AudioCuePlayer(enabled=config.audio_cues)
@@ -215,7 +215,7 @@ class VoiceService:
         self._mouse_listener = mouse.Listener(on_click=self._on_click)
         self._mouse_listener.start()
         self._started = True
-        self._notify("ready", "长按 Codex 输入框即可听写")
+        self._notify("ready", "长按 Codex 或 DeepSeek 输入框即可听写")
 
     def stop(self) -> None:
         if not self._started:

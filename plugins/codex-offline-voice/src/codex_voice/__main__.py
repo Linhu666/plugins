@@ -23,13 +23,13 @@ def _parse_point(value: str) -> tuple[int, int]:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Codex offline voice input")
+    parser = argparse.ArgumentParser(description="Offline voice input for Codex and DeepSeek")
     parser.add_argument("--config", type=Path)
     parser.add_argument("--diagnose-point", type=_parse_point)
     parser.add_argument("--transcribe-file", type=Path)
     parser.add_argument("--no-tray", action="store_true")
     parser.add_argument("--watch-codex", action="store_true")
-    parser.add_argument("--version", action="version", version="0.1.0")
+    parser.add_argument("--version", action="version", version="0.1.1")
     return parser
 
 

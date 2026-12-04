@@ -1,13 +1,13 @@
 ---
 name: codex-offline-voice
-description: Install, diagnose, control, or uninstall the local Codex offline voice assistant that starts when the user long-presses the Codex composer.
+description: Install, diagnose, control, or uninstall the local Codex offline voice assistant that starts when the user long-presses the Codex or DeepSeek composer.
 ---
 
 # Codex Offline Voice
 
 Use this skill when the user asks to install, start, pause, diagnose, inspect, or uninstall the local Codex offline voice input helper.
 
-The plugin cannot itself attach to the Codex composer DOM. A local Windows helper performs mouse hit-testing and offline speech recognition. Never claim that this plugin alone can intercept the composer.
+The plugin cannot itself attach to the Codex or DeepSeek composer DOM. A local Windows helper performs mouse hit-testing and offline speech recognition. Never claim that this plugin alone can intercept the composer.
 
 ## Resolve paths
 
@@ -23,7 +23,7 @@ Run:
 powershell -ExecutionPolicy Bypass -File "<plugin-root>\scripts\install.ps1"
 ```
 
-The installer copies the packaged helper and creates a startup shortcut that runs `CodexOfflineVoice.exe --watch-codex`. The lightweight watcher starts the tray helper only while a visible Codex window exists and stops it after Codex closes. It is safe to run repeatedly.
+The installer copies the packaged helper and creates a startup shortcut that runs `CodexOfflineVoice.exe --watch-codex`. The lightweight watcher starts the tray helper only while a visible Codex or DeepSeek Harness window exists and stops it after both close. It is safe to run repeatedly.
 
 ## Status
 
@@ -43,7 +43,7 @@ Run the installed helper with the screen coordinate under investigation:
 & "$env:LOCALAPPDATA\CodexOfflineVoice\App\CodexOfflineVoice.exe" --diagnose-point 120,340
 ```
 
-The result must show an `Edit` or `Document` UIA control owned by `ChatGPT.exe` or `Codex.exe`. If not, the long-press will not trigger.
+The result must show an `Edit` or `Document` UIA control owned by `ChatGPT.exe`, `Codex.exe`, or `DeepSeek Harness.exe`. If not, the long-press will not trigger.
 
 ## Pause, resume, or exit
 
