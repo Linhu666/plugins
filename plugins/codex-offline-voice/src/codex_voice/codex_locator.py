@@ -77,6 +77,13 @@ def is_voice_target_editable(info: ControlInfo) -> bool:
     return is_supported_target(info.process_name, info.top_level_name) and _is_editable_layout(info)
 
 
+def is_deepseek_region_fallback(info: ControlInfo) -> bool:
+    return (
+        is_deepseek_harness_process(info.process_name)
+        and normalize_control_type(info.control_type) in {"document", "text"}
+    )
+
+
 def _get_process_name(process_id: int) -> str:
     if process_id <= 0:
         return ""
@@ -320,9 +327,13 @@ class CodexLocator:
         return bottom_region
 
     def hit_test(self, x: int, y: int) -> bool:
+        target_region_hit = self.win32_hit_test(x, y)
         for attempt in range(3):
             info = self.inspect_point(x, y)
-            if info is not None and is_voice_target_editable(info):
+            if info is not None and (
+                is_voice_target_editable(info)
+                or (target_region_hit and is_deepseek_region_fallback(info))
+            ):
                 return True
             if attempt < 2:
                 self._retry_sleep(0.03)
@@ -342,7 +353,7 @@ class CodexLocator:
         if info is None:
             return {"hit": False, "target_hit": target_hit, "target": target_payload, "info": None}
         return {
-            "hit": is_voice_target_editable(info),
+            "hit": is_voice_target_editable(info) or (target_hit and is_deepseek_region_fallback(info)),
             "target_hit": target_hit,
             "target": target_payload,
             "info": {
